@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -39,9 +39,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload APK (artifact)
         uses: actions/upload-artifact@v7
         with:
           name: bendo-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Publish APK ke GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="debug-latest"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          NOTES="APK debug Bendo terbaru — otomatis dari commit ${GITHUB_SHA:0:7}. Download \`bendo-debug.apk\` dan install di HP (Android 8+)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Bendo Debug (terbaru)" --notes "$NOTES"
+          else
+            gh release create "$TAG" --title "Bendo Debug (terbaru)" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" "$APK#bendo-debug.apk" --clobber
