@@ -22,6 +22,15 @@ Data disimpan di `localStorage` WebView (persisten selama aplikasi tidak di-unin
 Ekspor cadangan JSON memakai plugin native Filesystem + Share (tombol **Ekspor** akan membuka
 dialog berbagi/simpan Android). Impor tetap lewat pemilih file Android.
 
+## Download APK (langsung)
+
+APK debug terbaru selalu tersedia di halaman Releases:
+
+**https://github.com/canacreid-cyber/Bendo/releases/download/debug-latest/bendo-debug.apk**
+
+Buka link itu di HP → unduh → install (aktifkan "Install from unknown sources").
+Setelah terpasang, update berikutnya cukup unduh & install ulang APK tersebut — data tidak hilang.
+
 ## Build APK lewat GitHub Actions
 
 Workflow `.github/workflows/android.yml` otomatis berjalan setiap push ke `main`, atau bisa
