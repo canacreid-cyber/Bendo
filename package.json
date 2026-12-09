@@ -1,0 +1,28 @@
+{
+  "name": "bendo",
+  "version": "1.0.0",
+  "description": "Bendo - aplikasi vault offline (Capacitor Android)",
+  "scripts": {
+    "cap:sync": "cap sync android",
+    "android:apk": "cd android && ./gradlew assembleDebug"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/canacreid-cyber/Bendo.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/canacreid-cyber/Bendo/issues"
+  },
+  "homepage": "https://github.com/canacreid-cyber/Bendo#readme",
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  }
+}

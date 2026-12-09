@@ -4,14 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <title>Bendo — Minimalist Vault</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tailwind CSS (offline) -->
+    <script src="vendor/tailwind.js"></script>
+    <!-- Fonts (offline) -->
+    <link rel="stylesheet" href="vendor/fonts.css">
+    <!-- Lucide Icons (offline) -->
+    <script src="vendor/lucide.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -1366,7 +1364,7 @@
         // ==========================================
         // 12. EKSPOR & IMPOR DATA BACKUP (JSON TERPADU)
         // ==========================================
-        function exportData() {
+        async function exportData() {
             if (accounts.length === 0 && socialAccounts.length === 0) {
                 showToast('Belum ada data untuk diekspor', 'info');
                 return;
@@ -1378,12 +1376,36 @@
                 socialAccounts: socialAccounts
             };
             const dataStr = JSON.stringify(backupPayload, null, 2);
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const fileName = `bendo-backup-${dateStr}.json`;
+
+            // Native (Capacitor Android): simpan ke cache lalu bagikan/simpan
+            if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+                try {
+                    const saved = await Capacitor.Plugins.Filesystem.writeFile({
+                        path: fileName,
+                        data: dataStr,
+                        directory: 'CACHE',
+                        encoding: 'utf8'
+                    });
+                    await Capacitor.Plugins.Share.share({
+                        title: fileName,
+                        url: saved.uri,
+                        dialogTitle: 'Simpan atau bagikan cadangan'
+                    });
+                    showToast('Cadangan JSON siap disimpan', 'success');
+                } catch (error) {
+                    console.error('Gagal mengekspor di perangkat:', error);
+                    showToast('Gagal mengekspor cadangan', 'error');
+                }
+                return;
+            }
+
             const blob = new Blob([dataStr], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            const dateStr = new Date().toISOString().slice(0, 10);
             a.href = url;
-            a.download = `bendo-backup-${dateStr}.json`;
+            a.download = fileName;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);

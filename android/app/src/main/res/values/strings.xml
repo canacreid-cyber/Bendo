@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bendo</string>
+    <string name="title_activity_main">Bendo</string>
+    <string name="package_name">com.canacreid.bendo</string>
+    <string name="custom_url_scheme">com.canacreid.bendo</string>
+</resources>
