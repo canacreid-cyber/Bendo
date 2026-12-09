@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Bendo — Minimalist Vault</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Menyembunyikan scrollbar horizontal pada filter mobile agar tetap bersih */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Transisi halus untuk modal bottom-sheet mobile & centered desktop */
+        @keyframes modalFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-modal {
+            animation: modalFadeUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#FAFAFA] text-[#18181B] dark:bg-[#09090B] dark:text-[#FAFAFA] font-sans antialiased min-h-screen flex flex-col selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-900 transition-colors duration-150">
+
+    <!-- Top Navigation Bar (Minimalist Sticky Header) -->
+    <header class="sticky top-0 z-30 bg-[#FAFAFA]/90 dark:bg-[#09090B]/90 backdrop-blur-md border-b border-[#E4E4E7] dark:border-[#27272A]">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-white dark:bg-[#121215] flex items-center justify-center shrink-0">
+                    <i data-lucide="lock" class="w-4 h-4 text-[#18181B] dark:text-[#FAFAFA]"></i>
+                </div>
+                <div class="flex items-baseline gap-2 truncate">
+                    <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[#18181B] dark:text-[#FAFAFA] truncate">
+                        Bendo
+                    </h1>
+                    <span class="hidden sm:inline-block text-xs text-[#71717A] dark:text-[#A1A1AA] font-normal">
+                        / Lokal
+                    </span>
+                </div>
+            </div>
+
+            <!-- Header Actions (Minimal Monochrome Buttons) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Ekspor JSON -->
+                <button onclick="exportData()" title="Ekspor Cadangan (JSON)"
+                    class="h-10 px-2.5 sm:px-3 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-white dark:bg-[#121215] hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-[#18181B] dark:text-[#FAFAFA] text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="arrow-up-from-line" class="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]"></i>
+                    <span class="hidden sm:inline">Ekspor</span>
+                </button>
+
+                <!-- Impor JSON -->
+                <label title="Impor Cadangan (JSON)"
+                    class="cursor-pointer h-10 px-2.5 sm:px-3 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-white dark:bg-[#121215] hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-[#18181B] dark:text-[#FAFAFA] text-xs font-medium flex items-center gap-1.5 transition">
+                    <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5 text-[#71717A] dark:text-[#A1A1AA]"></i>
+                    <span class="hidden sm:inline">Impor</span>
+                    <input type="file" id="importInput" accept=".json" class="hidden" onchange="importData(event)">
+                </label>
+
+                <!-- Toggle Dark Mode -->
+                <button onclick="toggleDarkMode()" title="Ganti Mode Tampilan"
+                    class="w-10 h-10 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-white dark:bg-[#121215] hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-[#18181B] dark:text-[#FAFAFA] flex items-center justify-center transition">
+                    <i data-lucide="moon" id="themeIcon" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Tombol Tambah Utama (Desktop Only - Mobile pakai FAB di kanan bawah) -->
+                <button onclick="openActiveCategoryModal()"
+                    class="hidden md:inline-flex h-10 px-4 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white dark:bg-[#FAFAFA] dark:hover:bg-zinc-200 dark:text-[#09090B] text-xs font-semibold items-center gap-1.5 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span id="headerAddBtnLabel">Tambah Toko</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-24 md:pb-12 space-y-5 sm:space-y-6">
+
+        <!-- Category Switcher & Local Storage Subtle Note -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E4E4E7] dark:border-[#27272A] pb-4">
+            <!-- Minimal Segmented Tab -->
+            <div class="inline-flex p-1 rounded-lg bg-zinc-200/70 dark:bg-[#121215] border border-[#E4E4E7] dark:border-[#27272A] w-full sm:w-auto">
+                <button onclick="switchCategory('ecommerce')" id="tabEcommerce"
+                    class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-medium bg-white dark:bg-zinc-800 text-[#18181B] dark:text-[#FAFAFA] border border-[#E4E4E7] dark:border-[#27272A] transition">
+                    <span>E-Commerce</span>
+                    <span id="badgeCountEcommerce" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-[#71717A] dark:text-[#A1A1AA]">0</span>
+                </button>
+
+                <button onclick="switchCategory('social')" id="tabSocial"
+                    class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] transition">
+                    <span>Media Sosial</span>
+                    <span id="badgeCountSocial" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-transparent text-[#71717A] dark:text-[#A1A1AA]">0</span>
+                </button>
+            </div>
+
+            <!-- Minimal Info Line -->
+            <div class="flex items-center justify-between sm:justify-end gap-4 text-xs text-[#71717A] dark:text-[#A1A1AA]">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    <span>Penyimpanan Lokal Browser</span>
+                </span>
+                <span class="text-[#E4E4E7] dark:text-[#27272A]">|</span>
+                <span id="categoryCounterLabel"><strong id="totalCount" class="font-mono text-[#18181B] dark:text-[#FAFAFA]">0</strong> tersimpan</span>
+            </div>
+        </div>
+
+        <!-- Search & Platform Filter Bar (Adaptive Desktop Row / Mobile Stack) -->
+        <div class="flex flex-col md:flex-row md:items-center gap-3">
+            <!-- Search Input -->
+            <div class="relative w-full md:w-80 lg:w-96 shrink-0">
+                <i data-lucide="search" class="w-4 h-4 text-[#71717A] dark:text-[#A1A1AA] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="searchInput" oninput="renderActiveCategory()"
+                    placeholder="Cari nama toko, email, rekening..."
+                    class="w-full h-11 md:h-10 pl-10 pr-9 rounded-lg bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-[#27272A] text-sm text-[#18181B] dark:text-[#FAFAFA] placeholder:text-[#71717A] dark:placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                <button type="button" id="clearSearchBtn" onclick="clearSearch()" title="Hapus pencarian"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#71717A] hover:text-[#18181B] dark:hover:text-[#FAFAFA]">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Horizontal Scrollable Platform Filter Pills -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1" id="platformFilters">
+                <!-- Filter buttons rendered via JS -->
+            </div>
+        </div>
+
+        <!-- Cards Grid (1 Col Mobile -> 2 Col Tablet -> 3 Col Desktop) -->
+        <div id="accountsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Account cards rendered via JS -->
+        </div>
+
+        <!-- Minimal Empty State -->
+        <div id="emptyState" class="hidden bg-white dark:bg-[#121215] rounded-xl border border-dashed border-[#E4E4E7] dark:border-[#27272A] py-14 px-6 text-center space-y-3">
+            <div class="w-11 h-11 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-[#FAFAFA] dark:bg-[#09090B] text-[#71717A] dark:text-[#A1A1AA] flex items-center justify-center mx-auto">
+                <i data-lucide="folder-open" id="emptyIcon" class="w-5 h-5"></i>
+            </div>
+            <div class="space-y-1 max-w-sm mx-auto">
+                <h3 class="text-sm font-semibold text-[#18181B] dark:text-[#FAFAFA]" id="emptyTitle">Belum ada akun tersimpan</h3>
+                <p class="text-xs text-[#71717A] dark:text-[#A1A1AA] leading-relaxed" id="emptyDesc">
+                    Simpan kredensial toko, rekening pencairan, dan identitas KTP secara lokal di perangkat Anda.
+                </p>
+            </div>
+            <div class="pt-2">
+                <button onclick="openActiveCategoryModal()"
+                    class="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white dark:bg-[#FAFAFA] dark:hover:bg-zinc-200 dark:text-[#09090B] text-xs font-semibold transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span id="emptyBtnLabel">Tambah Akun</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile Floating Action Button (FAB - Thumb Friendly on Mobile) -->
+    <button onclick="openActiveCategoryModal()" aria-label="Tambah Akun Baru"
+        class="md:hidden fixed bottom-5 right-5 z-30 h-13 px-4 py-3.5 rounded-full bg-[#18181B] text-white dark:bg-[#FAFAFA] dark:text-[#09090B] border border-zinc-700 dark:border-zinc-300 shadow-lg flex items-center gap-2 text-xs font-semibold active:scale-95 transition">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span id="mobileFabLabel">Tambah Toko</span>
+    </button>
+
+    <!-- Modal Formulir Akun E-COMMERCE (Bottom-sheet on Mobile, Centered on Desktop) -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-[2px]">
+        <div class="bg-white dark:bg-[#121215] rounded-t-2xl sm:rounded-xl border-t sm:border border-[#E4E4E7] dark:border-[#27272A] w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden animate-modal">
+            <!-- Drag Handle Indicator (Mobile Only) -->
+            <div class="sm:hidden w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto mt-2.5"></div>
+
+            <!-- Header Modal -->
+            <div class="px-5 sm:px-6 py-4 border-b border-[#E4E4E7] dark:border-[#27272A] flex items-center justify-between">
+                <div>
+                    <h2 id="modalTitle" class="text-base font-semibold text-[#18181B] dark:text-[#FAFAFA]">Tambah Akun Toko</h2>
+                    <p class="text-xs text-[#71717A] dark:text-[#A1A1AA]">Kategori E-Commerce</p>
+                </div>
+                <button onclick="closeFormModal()" class="w-9 h-9 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Body Formulir -->
+            <form id="accountForm" onsubmit="handleFormSubmit(event)" class="p-5 sm:p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="accountId">
+
+                <!-- Nama Toko & Platform -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="namaToko" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Nama Toko <span class="text-[#71717A]">*</span>
+                        </label>
+                        <input type="text" id="namaToko" required placeholder="Berkah Jaya Official"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+
+                    <div>
+                        <label for="platform" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Platform <span class="text-[#71717A]">*</span>
+                        </label>
+                        <select id="platform" required
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                            <option value="Shopee">Shopee</option>
+                            <option value="TikTok Shop">TikTok Shop</option>
+                            <option value="Tokopedia">Tokopedia</option>
+                            <option value="Lazada">Lazada</option>
+                            <option value="Blibli">Blibli</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Email & No Telepon -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="email" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Email Akun <span class="text-[#71717A]">*</span>
+                        </label>
+                        <input type="email" id="email" required placeholder="toko@email.com"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+
+                    <div>
+                        <label for="noTelpon" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            No. Telepon / WA <span class="text-[#71717A]">*</span>
+                        </label>
+                        <input type="tel" id="noTelpon" required placeholder="081234567890"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] font-mono text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+                </div>
+
+                <!-- Sandi dengan Generator & Toggle Mata -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="sandi" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA]">
+                            Sandi / Password <span class="text-[#71717A]">*</span>
+                        </label>
+                        <button type="button" onclick="generateEcommercePassword()"
+                            class="text-xs text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] underline underline-offset-2 transition">
+                            Buat sandi acak
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="sandi" required placeholder="Masukkan kata sandi"
+                            class="w-full h-11 sm:h-10 pl-3 pr-11 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] font-mono text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                        <button type="button" onclick="toggleFormPassword()" title="Lihat / Sembunyikan Sandi"
+                            class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:hover:text-[#FAFAFA]">
+                            <i data-lucide="eye" id="formEyeIcon" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- No Rekening & Nama KTP -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="noRekening" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            No. Rekening <span class="text-[#71717A]">*</span>
+                        </label>
+                        <input type="text" id="noRekening" required placeholder="BCA - 1234567890"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] font-mono text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+
+                    <div>
+                        <label for="namaKtp" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Nama Sesuai KTP <span class="text-[#71717A]">*</span>
+                        </label>
+                        <input type="text" id="namaKtp" required placeholder="Nama pemilik rekening"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+                </div>
+
+                <!-- Footer Tombol Submit -->
+                <div class="pt-3 border-t border-[#E4E4E7] dark:border-[#27272A] flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeFormModal()"
+                        class="h-11 sm:h-10 px-4 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="h-11 sm:h-10 px-5 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white dark:bg-[#FAFAFA] dark:hover:bg-zinc-200 dark:text-[#09090B] text-xs font-semibold transition">
+                        Simpan Akun
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Formulir Akun MEDIA SOSIAL (Bottom-sheet on Mobile, Centered on Desktop, Semua Kolom Opsional) -->
+    <div id="socialFormModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-[2px]">
+        <div class="bg-white dark:bg-[#121215] rounded-t-2xl sm:rounded-xl border-t sm:border border-[#E4E4E7] dark:border-[#27272A] w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-modal">
+            <!-- Drag Handle Indicator (Mobile Only) -->
+            <div class="sm:hidden w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto mt-2.5"></div>
+
+            <!-- Header Modal Sosmed -->
+            <div class="px-5 sm:px-6 py-4 border-b border-[#E4E4E7] dark:border-[#27272A] flex items-center justify-between">
+                <div>
+                    <h2 id="socialModalTitle" class="text-base font-semibold text-[#18181B] dark:text-[#FAFAFA]">Tambah Akun Media Sosial</h2>
+                    <p class="text-xs text-[#71717A] dark:text-[#A1A1AA]">Semua kolom opsional &mdash; isi sesuai kebutuhan</p>
+                </div>
+                <button onclick="closeSocialFormModal()" class="w-9 h-9 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Body Formulir Sosmed -->
+            <form id="socialAccountForm" onsubmit="handleSocialFormSubmit(event)" class="p-5 sm:p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="socialAccountId">
+
+                <!-- Nama Akun & Toko Tertaut -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="socialNamaAkun" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Nama Akun / Username <span class="text-[#71717A] font-normal">(Opsional)</span>
+                        </label>
+                        <input type="text" id="socialNamaAkun" placeholder="@berkahjaya.id"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+
+                    <div>
+                        <label for="socialTokoTertautSelect" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Toko Tertaut <span class="text-[#71717A] font-normal">(Opsional)</span>
+                        </label>
+                        <select id="socialTokoTertautSelect" onchange="handleLinkedStoreSelectChange()"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                            <option value="">-- Tidak Tertaut --</option>
+                        </select>
+                        <input type="text" id="socialTokoTertautCustom" placeholder="Ketik nama toko manual..."
+                            class="hidden mt-2 w-full h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+                </div>
+
+                <!-- Pilihan Multi-Platform Media Sosial -->
+                <div>
+                    <label class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-2">
+                        Platform <span class="text-[#71717A] font-normal">(Opsional &bull; Pilih satu atau banyak)</span>
+                    </label>
+                    <div id="socialPlatformCheckboxes" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <!-- Checkboxes rendered via JS -->
+                    </div>
+                    <div class="mt-2">
+                        <input type="text" id="socialCustomPlatform" placeholder="Platform lain (pisahkan koma, misal: Line, Discord)"
+                            class="w-full h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-xs focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+                </div>
+
+                <!-- Email & No Telepon -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label for="socialEmail" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            Email <span class="text-[#71717A] font-normal">(Opsional)</span>
+                        </label>
+                        <input type="text" id="socialEmail" placeholder="sosmed@email.com"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+
+                    <div>
+                        <label for="socialNoTelpon" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                            No. Telepon / WA <span class="text-[#71717A] font-normal">(Opsional)</span>
+                        </label>
+                        <input type="tel" id="socialNoTelpon" placeholder="081234567890"
+                            class="w-full h-11 sm:h-10 px-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] font-mono text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                    </div>
+                </div>
+
+                <!-- Sandi dengan Show/Hide & Generator Sandi Acak -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="socialSandi" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA]">
+                            Sandi / Password <span class="text-[#71717A] font-normal">(Opsional)</span>
+                        </label>
+                        <button type="button" onclick="generateSocialPassword()"
+                            class="text-xs text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] underline underline-offset-2 transition">
+                            Buat sandi acak
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="socialSandi" placeholder="Masukkan sandi (boleh dikosongkan)"
+                            class="w-full h-11 sm:h-10 pl-3 pr-11 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] font-mono text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] transition">
+                        <button type="button" onclick="toggleSocialFormPassword()" title="Lihat / Sembunyikan Sandi"
+                            class="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:hover:text-[#FAFAFA]">
+                            <i data-lucide="eye" id="socialFormEyeIcon" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Catatan Tambahan -->
+                <div>
+                    <label for="socialCatatan" class="block text-xs font-medium text-[#18181B] dark:text-[#FAFAFA] mb-1.5">
+                        Catatan <span class="text-[#71717A] font-normal">(Opsional)</span>
+                    </label>
+                    <textarea id="socialCatatan" rows="2" placeholder="Login via Google, kode 2FA, admin pemegang akun..."
+                        class="w-full p-3 rounded-lg bg-[#FAFAFA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-[#27272A] text-sm focus:outline-none focus:border-[#18181B] dark:focus:border-[#FAFAFA] resize-none transition"></textarea>
+                </div>
+
+                <!-- Footer Tombol Submit -->
+                <div class="pt-3 border-t border-[#E4E4E7] dark:border-[#27272A] flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeSocialFormModal()"
+                        class="h-11 sm:h-10 px-4 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="h-11 sm:h-10 px-5 rounded-lg bg-[#18181B] hover:bg-zinc-800 text-white dark:bg-[#FAFAFA] dark:hover:bg-zinc-200 dark:text-[#09090B] text-xs font-semibold transition">
+                        Simpan Akun
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Minimalis -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]">
+        <div class="bg-white dark:bg-[#121215] rounded-xl border border-[#E4E4E7] dark:border-[#27272A] w-full max-w-sm p-5 space-y-4 animate-modal">
+            <div class="space-y-1.5">
+                <h3 id="deleteModalTitle" class="text-base font-semibold text-[#18181B] dark:text-[#FAFAFA]">Hapus Akun?</h3>
+                <p class="text-xs text-[#71717A] dark:text-[#A1A1AA] leading-relaxed">
+                    Data akun <strong id="deleteStoreName" class="text-[#18181B] dark:text-[#FAFAFA]"></strong> akan dihapus secara permanen dari browser ini.
+                </p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button onclick="closeDeleteModal()"
+                    class="h-10 px-4 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] transition">
+                    Batal
+                </button>
+                <button onclick="confirmDelete()"
+                    class="h-10 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                    Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Minimal Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 md:left-auto md:right-6 md:translate-x-0 z-50 flex flex-col gap-2 pointer-events-none w-[calc(100%-2rem)] max-w-xs"></div>
+
+    <!-- Minimal Footer -->
+    <footer class="border-t border-[#E4E4E7] dark:border-[#27272A] py-5 text-center text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
+        Bendo &bull; Tersimpan Lokal di Perangkat Anda
+    </footer>
+
+    <script>
+        // Kunci penyimpanan di LocalStorage
+        const STORAGE_KEY = 'brankas_ecommerce_accounts_v1';
+        const SOCIAL_STORAGE_KEY = 'brankas_social_accounts_v1';
+        const THEME_KEY = 'brankas_ecommerce_theme';
+
+        // Daftar platform standar
+        const ECOMMERCE_PLATFORMS = ['Semua', 'Shopee', 'TikTok Shop', 'Tokopedia', 'Lazada', 'Blibli', 'Lainnya'];
+        const SOCIAL_PLATFORMS_LIST = [
+            'Instagram',
+            'Facebook',
+            'TikTok',
+            'X (Twitter)',
+            'YouTube',
+            'Threads',
+            'WhatsApp Business',
+            'Telegram',
+            'Pinterest'
+        ];
+
+        // State Aplikasi
+        let accounts = [];
+        let socialAccounts = [];
+        let activeCategory = 'ecommerce'; // 'ecommerce' | 'social'
+        let activePlatformFilter = 'Semua';
+        let visiblePasswords = {};
+        let pendingDelete = { id: null, category: 'ecommerce' };
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadAllData();
+            renderSocialPlatformCheckboxes();
+            switchCategory('ecommerce');
+            lucide.createIcons();
+        });
+
+        // ==========================================
+        // 1. MANAJEMEN TEMA (TERANG / GELAP)
+        // ==========================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem(THEME_KEY);
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon(true);
+            } else {
+                document.documentElement.classList.remove('dark');
+                updateThemeIcon(false);
+            }
+        }
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            updateThemeIcon(isDark);
+        }
+
+        function updateThemeIcon(isDark) {
+            const icon = document.getElementById('themeIcon');
+            if (icon) {
+                icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+                lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 2. PENYIMPANAN LOKAL (LOCALSTORAGE)
+        // ==========================================
+        function loadAllData() {
+            try {
+                const rawEcom = localStorage.getItem(STORAGE_KEY);
+                accounts = rawEcom ? JSON.parse(rawEcom) : [];
+            } catch (error) {
+                console.error('Gagal memuat data E-Commerce:', error);
+                accounts = [];
+            }
+
+            try {
+                const rawSocial = localStorage.getItem(SOCIAL_STORAGE_KEY);
+                socialAccounts = rawSocial ? JSON.parse(rawSocial) : [];
+            } catch (error) {
+                console.error('Gagal memuat data Media Sosial:', error);
+                socialAccounts = [];
+            }
+            updateCategoryBadges();
+        }
+
+        function saveAccounts() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+                updateCategoryBadges();
+            } catch (error) {
+                console.error('Gagal menyimpan data E-Commerce:', error);
+                showToast('Penyimpanan penuh atau diblokir browser.', 'error');
+            }
+        }
+
+        function saveSocialAccounts() {
+            try {
+                localStorage.setItem(SOCIAL_STORAGE_KEY, JSON.stringify(socialAccounts));
+                updateCategoryBadges();
+            } catch (error) {
+                console.error('Gagal menyimpan data Media Sosial:', error);
+                showToast('Penyimpanan penuh atau diblokir browser.', 'error');
+            }
+        }
+
+        function updateCategoryBadges() {
+            document.getElementById('badgeCountEcommerce').textContent = accounts.length;
+            document.getElementById('badgeCountSocial').textContent = socialAccounts.length;
+        }
+
+        // ==========================================
+        // 3. NAVIGASI TAB KATEGORI UTAMA
+        // ==========================================
+        function switchCategory(category) {
+            activeCategory = category;
+            activePlatformFilter = 'Semua';
+            document.getElementById('searchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+
+            const tabEcom = document.getElementById('tabEcommerce');
+            const tabSoc = document.getElementById('tabSocial');
+            const badgeEcom = document.getElementById('badgeCountEcommerce');
+            const badgeSoc = document.getElementById('badgeCountSocial');
+            const headerAddBtnLabel = document.getElementById('headerAddBtnLabel');
+            const mobileFabLabel = document.getElementById('mobileFabLabel');
+            const searchInput = document.getElementById('searchInput');
+
+            const activeTabClass = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-medium bg-white dark:bg-zinc-800 text-[#18181B] dark:text-[#FAFAFA] border border-[#E4E4E7] dark:border-[#27272A] transition';
+            const inactiveTabClass = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] border border-transparent transition';
+
+            const activeBadgeClass = 'font-mono text-[11px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-900 text-[#18181B] dark:text-[#FAFAFA]';
+            const inactiveBadgeClass = 'font-mono text-[11px] px-1.5 py-0.5 rounded bg-transparent text-[#71717A] dark:text-[#A1A1AA]';
+
+            if (category === 'ecommerce') {
+                tabEcom.className = activeTabClass;
+                badgeEcom.className = activeBadgeClass;
+                tabSoc.className = inactiveTabClass;
+                badgeSoc.className = inactiveBadgeClass;
+
+                headerAddBtnLabel.textContent = 'Tambah Toko';
+                mobileFabLabel.textContent = 'Tambah Toko';
+                searchInput.placeholder = 'Cari nama toko, email, rekening...';
+            } else {
+                tabSoc.className = activeTabClass;
+                badgeSoc.className = activeBadgeClass;
+                tabEcom.className = inactiveTabClass;
+                badgeEcom.className = inactiveBadgeClass;
+
+                headerAddBtnLabel.textContent = 'Tambah Sosmed';
+                mobileFabLabel.textContent = 'Tambah Sosmed';
+                searchInput.placeholder = 'Cari username, platform, toko tertaut...';
+            }
+
+            renderFilterButtons();
+            renderActiveCategory();
+        }
+
+        function openActiveCategoryModal() {
+            if (activeCategory === 'ecommerce') {
+                openFormModal();
+            } else {
+                openSocialFormModal();
+            }
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('searchInput');
+            input.value = '';
+            input.focus();
+            renderActiveCategory();
+        }
+
+        // ==========================================
+        // 4. HELPER DOT WARNA MINIMALIS & ESCAPE HTML
+        // ==========================================
+        function getPlatformDotColor(platform) {
+            const p = platform.toLowerCase();
+            if (p.includes('shopee')) return 'bg-orange-500';
+            if (p.includes('tiktok')) return 'bg-zinc-900 dark:bg-cyan-400';
+            if (p.includes('tokopedia')) return 'bg-emerald-500';
+            if (p.includes('lazada')) return 'bg-blue-600';
+            if (p.includes('blibli')) return 'bg-sky-500';
+            if (p.includes('instagram')) return 'bg-pink-500';
+            if (p.includes('facebook')) return 'bg-blue-600';
+            if (p.includes('youtube')) return 'bg-red-600';
+            if (p.includes('whatsapp')) return 'bg-emerald-500';
+            if (p.includes('telegram')) return 'bg-sky-500';
+            if (p.includes('pinterest')) return 'bg-rose-600';
+            return 'bg-zinc-400 dark:bg-zinc-500';
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // 5. FILTER PLATFORM & RENDER AKTIF
+        // ==========================================
+        function renderFilterButtons() {
+            const container = document.getElementById('platformFilters');
+            const list = activeCategory === 'ecommerce'
+                ? ECOMMERCE_PLATFORMS
+                : ['Semua', ...SOCIAL_PLATFORMS_LIST, 'Lainnya'];
+
+            container.innerHTML = list.map(platform => {
+                const isActive = activePlatformFilter === platform;
+                const label = platform === 'Semua' ? 'Semua' : platform;
+                const cls = isActive
+                    ? 'h-9 md:h-8 px-3 rounded-lg text-xs font-medium bg-[#18181B] text-white dark:bg-[#FAFAFA] dark:text-[#09090B] transition whitespace-nowrap shrink-0'
+                    : 'h-9 md:h-8 px-3 rounded-lg text-xs font-medium bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-[#27272A] text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#FAFAFA] transition whitespace-nowrap shrink-0';
+                return `<button onclick="setPlatformFilter('${escapeHTML(platform)}')" class="${cls}">${escapeHTML(label)}</button>`;
+            }).join('');
+        }
+
+        function setPlatformFilter(platform) {
+            activePlatformFilter = platform;
+            renderFilterButtons();
+            renderActiveCategory();
+        }
+
+        function renderActiveCategory() {
+            const searchVal = document.getElementById('searchInput').value;
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (searchVal.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            if (activeCategory === 'ecommerce') {
+                renderEcommerceAccounts();
+            } else {
+                renderSocialAccounts();
+            }
+        }
+
+        // Helper baris data minimalis dengan touch target 44px di mobile
+        function renderMinimalDataRow({ id, fieldKey, label, value, category, isMono = false, isPassword = false, isPassVisible = false }) {
+            const hasValue = value !== null && value !== undefined && String(value).trim() !== '';
+            const displayVal = !hasValue
+                ? '<span class="text-[#71717A] dark:text-[#A1A1AA] italic font-sans text-xs">Kosong</span>'
+                : isPassword
+                    ? (isPassVisible ? escapeHTML(value) : '••••••••••••')
+                    : escapeHTML(value);
+
+            const fontClass = isMono ? 'font-mono text-xs sm:text-[13px]' : 'text-xs sm:text-[13px]';
+
+            return `
+            <div class="py-2.5 flex items-center justify-between gap-2 border-b border-[#E4E4E7]/70 dark:border-[#27272A]/70 last:border-b-0">
+                <div class="min-w-0 flex-1">
+                    <span class="block text-[11px] text-[#71717A] dark:text-[#A1A1AA] leading-tight mb-0.5">${escapeHTML(label)}</span>
+                    <span class="block ${fontClass} font-medium text-[#18181B] dark:text-[#FAFAFA] truncate">${displayVal}</span>
+                </div>
+                ${hasValue ? `
+                <div class="flex items-center gap-0.5 shrink-0">
+                    ${isPassword ? `
+                    <button onclick="toggleCardPassword('${id}')" title="${isPassVisible ? 'Sembunyikan' : 'Lihat'}"
+                        class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                        <i data-lucide="${isPassVisible ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+                    </button>` : ''}
+                    <button onclick="copyField('${id}', '${fieldKey}', '${escapeHTML(label)}', '${category}')" title="Salin ${escapeHTML(label)}"
+                        class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>` : ''}
+            </div>
+            `;
+        }
+
+        // ==========================================
+        // 6. RENDER KARTU AKUN E-COMMERCE
+        // ==========================================
+        function renderEcommerceAccounts() {
+            const grid = document.getElementById('accountsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const counterLabel = document.getElementById('categoryCounterLabel');
+            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            counterLabel.innerHTML = `<strong id="totalCount" class="font-mono text-[#18181B] dark:text-[#FAFAFA]">${accounts.length}</strong> toko`;
+
+            const filtered = accounts.filter(acc => {
+                const matchPlatform = activePlatformFilter === 'Semua' || acc.platform === activePlatformFilter;
+                const matchSearch = !searchQuery ||
+                    acc.namaToko.toLowerCase().includes(searchQuery) ||
+                    acc.platform.toLowerCase().includes(searchQuery) ||
+                    acc.email.toLowerCase().includes(searchQuery) ||
+                    acc.namaKtp.toLowerCase().includes(searchQuery) ||
+                    acc.noRekening.toLowerCase().includes(searchQuery) ||
+                    acc.noTelpon.toLowerCase().includes(searchQuery);
+                return matchPlatform && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                document.getElementById('emptyIcon').setAttribute('data-lucide', 'store');
+                document.getElementById('emptyBtnLabel').textContent = 'Tambah Toko';
+
+                if (accounts.length > 0) {
+                    document.getElementById('emptyTitle').textContent = 'Tidak ada toko yang cocok';
+                    document.getElementById('emptyDesc').textContent = 'Coba ubah kata kunci pencarian atau pilih filter platform lain.';
+                } else {
+                    document.getElementById('emptyTitle').textContent = 'Belum ada akun toko';
+                    document.getElementById('emptyDesc').textContent = 'Simpan informasi login, nomor rekening pencairan, dan identitas KTP toko Anda.';
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filtered.map(acc => {
+                const isPassVisible = !!visiblePasswords[acc.id];
+                const dotColor = getPlatformDotColor(acc.platform);
+
+                return `
+                <article class="bg-white dark:bg-[#121215] rounded-xl border border-[#E4E4E7] dark:border-[#27272A] hover:border-zinc-400 dark:hover:border-zinc-600 p-4 sm:p-5 transition flex flex-col justify-between">
+                    <!-- Card Header -->
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#E4E4E7] dark:border-[#27272A]">
+                        <div class="min-w-0 space-y-1">
+                            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[#E4E4E7] dark:border-[#27272A] bg-[#FAFAFA] dark:bg-[#09090B] text-[11px] font-medium text-[#18181B] dark:text-[#FAFAFA]">
+                                <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                                <span>${escapeHTML(acc.platform)}</span>
+                            </div>
+                            <h3 class="text-sm sm:text-base font-semibold text-[#18181B] dark:text-[#FAFAFA] truncate" title="${escapeHTML(acc.namaToko)}">
+                                ${escapeHTML(acc.namaToko)}
+                            </h3>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button onclick="openFormModal('${acc.id}')" title="Edit Akun"
+                                class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="openDeleteModal('${acc.id}', 'ecommerce')" title="Hapus Akun"
+                                class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Fields -->
+                    <div class="pt-1">
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'email', label: 'Email', value: acc.email, category: 'ecommerce' })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'noTelpon', label: 'No. Telepon', value: acc.noTelpon, category: 'ecommerce', isMono: true })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'sandi', label: 'Sandi', value: acc.sandi, category: 'ecommerce', isMono: true, isPassword: true, isPassVisible })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'noRekening', label: 'No. Rekening', value: acc.noRekening, category: 'ecommerce', isMono: true })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'namaKtp', label: 'Nama KTP', value: acc.namaKtp, category: 'ecommerce' })}
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 7. RENDER KARTU AKUN MEDIA SOSIAL
+        // ==========================================
+        function renderSocialAccounts() {
+            const grid = document.getElementById('accountsGrid');
+            const emptyState = document.getElementById('emptyState');
+            const counterLabel = document.getElementById('categoryCounterLabel');
+            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            counterLabel.innerHTML = `<strong id="totalCount" class="font-mono text-[#18181B] dark:text-[#FAFAFA]">${socialAccounts.length}</strong> akun`;
+
+            const filtered = socialAccounts.filter(acc => {
+                const platforms = Array.isArray(acc.platforms) ? acc.platforms : [];
+                let matchPlatform = true;
+                if (activePlatformFilter !== 'Semua') {
+                    if (activePlatformFilter === 'Lainnya') {
+                        matchPlatform = platforms.some(p => !SOCIAL_PLATFORMS_LIST.includes(p)) || platforms.length === 0;
+                    } else {
+                        matchPlatform = platforms.includes(activePlatformFilter);
+                    }
+                }
+
+                const matchSearch = !searchQuery ||
+                    (acc.namaAkun || '').toLowerCase().includes(searchQuery) ||
+                    (acc.tokoTertaut || '').toLowerCase().includes(searchQuery) ||
+                    (acc.email || '').toLowerCase().includes(searchQuery) ||
+                    (acc.noTelpon || '').toLowerCase().includes(searchQuery) ||
+                    (acc.catatan || '').toLowerCase().includes(searchQuery) ||
+                    platforms.some(p => p.toLowerCase().includes(searchQuery));
+
+                return matchPlatform && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                document.getElementById('emptyIcon').setAttribute('data-lucide', 'at-sign');
+                document.getElementById('emptyBtnLabel').textContent = 'Tambah Sosmed';
+
+                if (socialAccounts.length > 0) {
+                    document.getElementById('emptyTitle').textContent = 'Tidak ada akun sosmed yang cocok';
+                    document.getElementById('emptyDesc').textContent = 'Coba ubah kata kunci pencarian atau pilih filter platform lain.';
+                } else {
+                    document.getElementById('emptyTitle').textContent = 'Belum ada akun media sosial';
+                    document.getElementById('emptyDesc').textContent = 'Simpan akun Instagram, Facebook, TikTok, dan lainnya. Semua kolom bersifat opsional.';
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filtered.map(acc => {
+                const isPassVisible = !!visiblePasswords[acc.id];
+                const displayName = acc.namaAkun && acc.namaAkun.trim() ? acc.namaAkun.trim() : 'Akun Tanpa Nama';
+                const platforms = Array.isArray(acc.platforms) ? acc.platforms : [];
+
+                const platformBadges = platforms.length > 0
+                    ? platforms.map(p => `
+                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[#E4E4E7] dark:border-[#27272A] bg-[#FAFAFA] dark:bg-[#09090B] text-[11px] font-medium text-[#18181B] dark:text-[#FAFAFA]">
+                            <span class="w-1.5 h-1.5 rounded-full ${getPlatformDotColor(p)}"></span>
+                            <span>${escapeHTML(p)}</span>
+                        </span>
+                    `).join('')
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-md border border-[#E4E4E7] dark:border-[#27272A] text-[11px] text-[#71717A] dark:text-[#A1A1AA]">
+                        Tanpa Platform
+                    </span>`;
+
+                return `
+                <article class="bg-white dark:bg-[#121215] rounded-xl border border-[#E4E4E7] dark:border-[#27272A] hover:border-zinc-400 dark:hover:border-zinc-600 p-4 sm:p-5 transition flex flex-col justify-between">
+                    <!-- Card Header -->
+                    <div class="pb-3 border-b border-[#E4E4E7] dark:border-[#27272A] space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex flex-wrap gap-1">
+                                ${platformBadges}
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button onclick="duplicateSocialAccount('${acc.id}')" title="Duplikat Akun"
+                                    class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                                    <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openSocialFormModal('${acc.id}')" title="Edit Akun"
+                                    class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="openDeleteModal('${acc.id}', 'social')" title="Hapus Akun"
+                                    class="w-10 h-10 md:w-8 md:h-8 rounded-lg flex items-center justify-center text-[#71717A] hover:text-rose-600 dark:text-[#A1A1AA] dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Username & Quick Copy -->
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm sm:text-base font-semibold text-[#18181B] dark:text-[#FAFAFA] truncate" title="${escapeHTML(displayName)}">
+                                ${escapeHTML(displayName)}
+                            </h3>
+                            ${acc.namaAkun ? `
+                            <button onclick="copyField('${acc.id}', 'namaAkun', 'Nama Akun', 'social')" title="Salin Username"
+                                class="w-9 h-9 md:w-7 md:h-7 rounded-lg flex items-center justify-center text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA] hover:bg-zinc-100 dark:hover:bg-zinc-800 transition shrink-0">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>` : ''}
+                        </div>
+
+                        <!-- Toko Tertaut -->
+                        ${acc.tokoTertaut && acc.tokoTertaut.trim() ? `
+                        <div class="flex items-center gap-1.5 text-xs text-[#71717A] dark:text-[#A1A1AA]">
+                            <i data-lucide="link-2" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span class="truncate">Tertaut: <span class="text-[#18181B] dark:text-[#FAFAFA] font-medium">${escapeHTML(acc.tokoTertaut)}</span></span>
+                        </div>` : ''}
+                    </div>
+
+                    <!-- Card Fields -->
+                    <div class="pt-1">
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'email', label: 'Email', value: acc.email, category: 'social' })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'noTelpon', label: 'No. Telepon', value: acc.noTelpon, category: 'social', isMono: true })}
+                        ${renderMinimalDataRow({ id: acc.id, fieldKey: 'sandi', label: 'Sandi', value: acc.sandi, category: 'social', isMono: true, isPassword: true, isPassVisible })}
+
+                        ${acc.catatan && acc.catatan.trim() ? `
+                        <div class="pt-2.5">
+                            <span class="block text-[11px] text-[#71717A] dark:text-[#A1A1AA] mb-0.5">Catatan</span>
+                            <p class="text-xs text-[#18181B] dark:text-[#FAFAFA] leading-relaxed break-words bg-[#FAFAFA] dark:bg-[#09090B] p-2.5 rounded-lg border border-[#E4E4E7] dark:border-[#27272A]">
+                                ${escapeHTML(acc.catatan)}
+                            </p>
+                        </div>` : ''}
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function toggleCardPassword(id) {
+            visiblePasswords[id] = !visiblePasswords[id];
+            renderActiveCategory();
+        }
+
+        // ==========================================
+        // 8. MODAL TAMBAH & EDIT AKUN E-COMMERCE
+        // ==========================================
+        function openFormModal(editId = null) {
+            const modal = document.getElementById('formModal');
+            const form = document.getElementById('accountForm');
+            const title = document.getElementById('modalTitle');
+            const passInput = document.getElementById('sandi');
+            const eyeIcon = document.getElementById('formEyeIcon');
+
+            form.reset();
+            passInput.type = 'password';
+            eyeIcon.setAttribute('data-lucide', 'eye');
+
+            if (editId) {
+                const acc = accounts.find(a => a.id === editId);
+                if (!acc) return;
+                title.textContent = 'Edit Akun Toko';
+                document.getElementById('accountId').value = acc.id;
+                document.getElementById('namaToko').value = acc.namaToko;
+                document.getElementById('platform').value = acc.platform;
+                document.getElementById('email').value = acc.email;
+                document.getElementById('noTelpon').value = acc.noTelpon;
+                document.getElementById('sandi').value = acc.sandi;
+                document.getElementById('noRekening').value = acc.noRekening;
+                document.getElementById('namaKtp').value = acc.namaKtp;
+            } else {
+                title.textContent = 'Tambah Akun Toko';
+                document.getElementById('accountId').value = '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeFormModal() {
+            const modal = document.getElementById('formModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleFormPassword() {
+            const passInput = document.getElementById('sandi');
+            const eyeIcon = document.getElementById('formEyeIcon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                passInput.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function createRandomPasswordString(length = 14) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return password;
+        }
+
+        function generateEcommercePassword() {
+            const passInput = document.getElementById('sandi');
+            const eyeIcon = document.getElementById('formEyeIcon');
+            passInput.value = createRandomPasswordString(14);
+            passInput.type = 'text';
+            eyeIcon.setAttribute('data-lucide', 'eye-off');
+            lucide.createIcons();
+            showToast('Sandi acak dibuat', 'info');
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('accountId').value;
+            const accountData = {
+                id: id || 'acc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                namaToko: document.getElementById('namaToko').value.trim(),
+                platform: document.getElementById('platform').value,
+                email: document.getElementById('email').value.trim(),
+                noTelpon: document.getElementById('noTelpon').value.trim(),
+                sandi: document.getElementById('sandi').value,
+                noRekening: document.getElementById('noRekening').value.trim(),
+                namaKtp: document.getElementById('namaKtp').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            if (id) {
+                const index = accounts.findIndex(a => a.id === id);
+                if (index !== -1) {
+                    accounts[index] = accountData;
+                    showToast('Akun toko diperbarui', 'success');
+                }
+            } else {
+                accounts.unshift(accountData);
+                showToast('Akun toko disimpan', 'success');
+            }
+
+            saveAccounts();
+            closeFormModal();
+            renderActiveCategory();
+        }
+
+        // ==========================================
+        // 9. MODAL TAMBAH, EDIT & DUPLIKAT MEDIA SOSIAL
+        // ==========================================
+        function renderSocialPlatformCheckboxes() {
+            const container = document.getElementById('socialPlatformCheckboxes');
+            container.innerHTML = SOCIAL_PLATFORMS_LIST.map(platform => `
+                <label class="cursor-pointer select-none">
+                    <input type="checkbox" name="socialPlatformOption" value="${escapeHTML(platform)}" class="peer sr-only">
+                    <div class="h-10 sm:h-9 px-3 rounded-lg border border-[#E4E4E7] dark:border-[#27272A] bg-[#FAFAFA] dark:bg-[#09090B] text-xs font-medium text-[#71717A] dark:text-[#A1A1AA] peer-checked:bg-[#18181B] peer-checked:text-white peer-checked:border-[#18181B] dark:peer-checked:bg-[#FAFAFA] dark:peer-checked:text-[#09090B] dark:peer-checked:border-[#FAFAFA] transition flex items-center justify-between gap-1.5">
+                        <span class="truncate">${escapeHTML(platform)}</span>
+                        <i data-lucide="check" class="w-3.5 h-3.5 opacity-0 peer-checked:opacity-100 shrink-0"></i>
+                    </div>
+                </label>
+            `).join('');
+        }
+
+        function populateLinkedStoreOptions(selectedValue = '') {
+            const select = document.getElementById('socialTokoTertautSelect');
+            const customInput = document.getElementById('socialTokoTertautCustom');
+
+            const storeNames = [...new Set(accounts.map(a => `${a.namaToko} (${a.platform})`))];
+
+            let optionsHTML = `<option value="">-- Tidak Tertaut --</option>`;
+            storeNames.forEach(name => {
+                optionsHTML += `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`;
+            });
+            optionsHTML += `<option value="__CUSTOM__">+ Ketik nama toko manual...</option>`;
+
+            select.innerHTML = optionsHTML;
+
+            if (!selectedValue) {
+                select.value = '';
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            } else if (storeNames.includes(selectedValue)) {
+                select.value = selectedValue;
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            } else {
+                select.value = '__CUSTOM__';
+                customInput.classList.remove('hidden');
+                customInput.value = selectedValue;
+            }
+        }
+
+        function handleLinkedStoreSelectChange() {
+            const select = document.getElementById('socialTokoTertautSelect');
+            const customInput = document.getElementById('socialTokoTertautCustom');
+            if (select.value === '__CUSTOM__') {
+                customInput.classList.remove('hidden');
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.value = '';
+            }
+        }
+
+        function openSocialFormModal(editId = null) {
+            const modal = document.getElementById('socialFormModal');
+            const form = document.getElementById('socialAccountForm');
+            const title = document.getElementById('socialModalTitle');
+            const passInput = document.getElementById('socialSandi');
+            const eyeIcon = document.getElementById('socialFormEyeIcon');
+
+            form.reset();
+            passInput.type = 'password';
+            eyeIcon.setAttribute('data-lucide', 'eye');
+
+            document.querySelectorAll('input[name="socialPlatformOption"]').forEach(cb => {
+                cb.checked = false;
+            });
+
+            if (editId) {
+                const acc = socialAccounts.find(a => a.id === editId);
+                if (!acc) return;
+                title.textContent = 'Edit Akun Media Sosial';
+                document.getElementById('socialAccountId').value = acc.id;
+                document.getElementById('socialNamaAkun').value = acc.namaAkun || '';
+                document.getElementById('socialEmail').value = acc.email || '';
+                document.getElementById('socialNoTelpon').value = acc.noTelpon || '';
+                document.getElementById('socialSandi').value = acc.sandi || '';
+                document.getElementById('socialCatatan').value = acc.catatan || '';
+
+                populateLinkedStoreOptions(acc.tokoTertaut || '');
+
+                const platforms = Array.isArray(acc.platforms) ? acc.platforms : [];
+                const customPlatforms = [];
+
+                platforms.forEach(p => {
+                    const checkbox = Array.from(document.querySelectorAll('input[name="socialPlatformOption"]'))
+                        .find(cb => cb.value === p);
+                    if (checkbox) {
+                        checkbox.checked = true;
+                    } else {
+                        customPlatforms.push(p);
+                    }
+                });
+
+                document.getElementById('socialCustomPlatform').value = customPlatforms.join(', ');
+            } else {
+                title.textContent = 'Tambah Akun Media Sosial';
+                document.getElementById('socialAccountId').value = '';
+                populateLinkedStoreOptions('');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSocialFormModal() {
+            const modal = document.getElementById('socialFormModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleSocialFormPassword() {
+            const passInput = document.getElementById('socialSandi');
+            const eyeIcon = document.getElementById('socialFormEyeIcon');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                passInput.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function generateSocialPassword() {
+            const passInput = document.getElementById('socialSandi');
+            const eyeIcon = document.getElementById('socialFormEyeIcon');
+            passInput.value = createRandomPasswordString(14);
+            passInput.type = 'text';
+            eyeIcon.setAttribute('data-lucide', 'eye-off');
+            lucide.createIcons();
+            showToast('Sandi acak dibuat', 'info');
+        }
+
+        function handleSocialFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('socialAccountId').value;
+
+            const selectedPlatforms = Array.from(document.querySelectorAll('input[name="socialPlatformOption"]:checked'))
+                .map(cb => cb.value);
+
+            const customPlatformRaw = document.getElementById('socialCustomPlatform').value.trim();
+            if (customPlatformRaw) {
+                customPlatformRaw.split(',').forEach(item => {
+                    const clean = item.trim();
+                    if (clean && !selectedPlatforms.includes(clean)) {
+                        selectedPlatforms.push(clean);
+                    }
+                });
+            }
+
+            const storeSelectVal = document.getElementById('socialTokoTertautSelect').value;
+            const storeCustomVal = document.getElementById('socialTokoTertautCustom').value.trim();
+            const tokoTertaut = storeSelectVal === '__CUSTOM__' ? storeCustomVal : storeSelectVal;
+
+            const socialData = {
+                id: id || 'soc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                namaAkun: document.getElementById('socialNamaAkun').value.trim(),
+                platforms: selectedPlatforms,
+                tokoTertaut: tokoTertaut,
+                email: document.getElementById('socialEmail').value.trim(),
+                noTelpon: document.getElementById('socialNoTelpon').value.trim(),
+                sandi: document.getElementById('socialSandi').value,
+                catatan: document.getElementById('socialCatatan').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            if (id) {
+                const index = socialAccounts.findIndex(a => a.id === id);
+                if (index !== -1) {
+                    socialAccounts[index] = socialData;
+                    showToast('Akun sosmed diperbarui', 'success');
+                }
+            } else {
+                socialAccounts.unshift(socialData);
+                showToast('Akun sosmed disimpan', 'success');
+            }
+
+            saveSocialAccounts();
+            closeSocialFormModal();
+            renderActiveCategory();
+        }
+
+        function duplicateSocialAccount(id) {
+            const source = socialAccounts.find(a => a.id === id);
+            if (!source) return;
+
+            const duplicated = {
+                ...source,
+                id: 'soc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                namaAkun: source.namaAkun ? `${source.namaAkun} (Salinan)` : 'Akun Tanpa Nama (Salinan)',
+                platforms: Array.isArray(source.platforms) ? [...source.platforms] : [],
+                updatedAt: new Date().toISOString()
+            };
+
+            socialAccounts.unshift(duplicated);
+            saveSocialAccounts();
+            renderActiveCategory();
+            showToast('Akun sosmed diduplikat', 'success');
+        }
+
+        // ==========================================
+        // 10. HAPUS AKUN DENGAN KONFIRMASI MODAL
+        // ==========================================
+        function openDeleteModal(id, category = 'ecommerce') {
+            pendingDelete = { id, category };
+            const titleEl = document.getElementById('deleteModalTitle');
+            const nameEl = document.getElementById('deleteStoreName');
+
+            if (category === 'ecommerce') {
+                const acc = accounts.find(a => a.id === id);
+                if (!acc) return;
+                titleEl.textContent = 'Hapus Akun Toko?';
+                nameEl.textContent = `${acc.namaToko} (${acc.platform})`;
+            } else {
+                const acc = socialAccounts.find(a => a.id === id);
+                if (!acc) return;
+                titleEl.textContent = 'Hapus Akun Media Sosial?';
+                const labelName = acc.namaAkun || 'Akun Tanpa Nama';
+                const labelPlat = acc.platforms && acc.platforms.length ? ` (${acc.platforms.join(', ')})` : '';
+                nameEl.textContent = `${labelName}${labelPlat}`;
+            }
+
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDelete = { id: null, category: 'ecommerce' };
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDelete() {
+            if (!pendingDelete.id) return;
+
+            if (pendingDelete.category === 'ecommerce') {
+                accounts = accounts.filter(a => a.id !== pendingDelete.id);
+                saveAccounts();
+                showToast('Akun toko dihapus', 'info');
+            } else {
+                socialAccounts = socialAccounts.filter(a => a.id !== pendingDelete.id);
+                saveSocialAccounts();
+                showToast('Akun sosmed dihapus', 'info');
+            }
+
+            delete visiblePasswords[pendingDelete.id];
+            closeDeleteModal();
+            renderActiveCategory();
+        }
+
+        // ==========================================
+        // 11. SALIN KE CLIPBOARD (KOMPATIBEL IFRAME)
+        // ==========================================
+        function copyField(id, fieldKey, label, category = 'ecommerce') {
+            const list = category === 'ecommerce' ? accounts : socialAccounts;
+            const acc = list.find(a => a.id === id);
+            if (!acc || !acc[fieldKey]) return;
+
+            const textToCopy = acc[fieldKey];
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = textToCopy;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.left = '-9999px';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast(`${label} disalin`, 'success');
+                } else {
+                    showToast(`Gagal menyalin ${label}`, 'error');
+                }
+            } catch (err) {
+                showToast(`Gagal menyalin ${label}`, 'error');
+            } finally {
+                document.body.removeChild(tempTextArea);
+            }
+        }
+
+        // ==========================================
+        // 12. EKSPOR & IMPOR DATA BACKUP (JSON TERPADU)
+        // ==========================================
+        function exportData() {
+            if (accounts.length === 0 && socialAccounts.length === 0) {
+                showToast('Belum ada data untuk diekspor', 'info');
+                return;
+            }
+            const backupPayload = {
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                ecommerceAccounts: accounts,
+                socialAccounts: socialAccounts
+            };
+            const dataStr = JSON.stringify(backupPayload, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `bendo-backup-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Cadangan JSON diunduh', 'success');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    let ecomAdded = 0;
+                    let socialAdded = 0;
+
+                    const existingEcomIds = new Set(accounts.map(a => a.id));
+                    const existingSocialIds = new Set(socialAccounts.map(a => a.id));
+
+                    const ecomList = Array.isArray(imported)
+                        ? imported
+                        : (Array.isArray(imported.ecommerceAccounts) ? imported.ecommerceAccounts : []);
+
+                    const socialList = Array.isArray(imported.socialAccounts)
+                        ? imported.socialAccounts
+                        : [];
+
+                    ecomList.forEach(item => {
+                        if (item && item.namaToko && item.platform && item.email) {
+                            const newItem = {
+                                id: item.id && !existingEcomIds.has(item.id)
+                                    ? item.id
+                                    : 'acc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                                namaToko: String(item.namaToko),
+                                platform: String(item.platform),
+                                email: String(item.email),
+                                noTelpon: String(item.noTelpon || ''),
+                                sandi: String(item.sandi || ''),
+                                noRekening: String(item.noRekening || ''),
+                                namaKtp: String(item.namaKtp || ''),
+                                updatedAt: item.updatedAt || new Date().toISOString()
+                            };
+                            accounts.unshift(newItem);
+                            existingEcomIds.add(newItem.id);
+                            ecomAdded++;
+                        }
+                    });
+
+                    socialList.forEach(item => {
+                        if (item && typeof item === 'object') {
+                            const newSocial = {
+                                id: item.id && !existingSocialIds.has(item.id)
+                                    ? item.id
+                                    : 'soc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                                namaAkun: String(item.namaAkun || ''),
+                                platforms: Array.isArray(item.platforms) ? item.platforms.map(String) : [],
+                                tokoTertaut: String(item.tokoTertaut || ''),
+                                email: String(item.email || ''),
+                                noTelpon: String(item.noTelpon || ''),
+                                sandi: String(item.sandi || ''),
+                                catatan: String(item.catatan || ''),
+                                updatedAt: item.updatedAt || new Date().toISOString()
+                            };
+                            socialAccounts.unshift(newSocial);
+                            existingSocialIds.add(newSocial.id);
+                            socialAdded++;
+                        }
+                    });
+
+                    saveAccounts();
+                    saveSocialAccounts();
+                    renderActiveCategory();
+                    showToast(`Dipulihkan: ${ecomAdded} toko, ${socialAdded} sosmed`, 'success');
+                } catch (error) {
+                    console.error('Impor gagal:', error);
+                    showToast('File JSON tidak valid', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==========================================
+        // 13. MINIMALIST TOAST NOTIFICATION
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            let dotColor = 'bg-emerald-400';
+            if (type === 'error') dotColor = 'bg-rose-400';
+            else if (type === 'info') dotColor = 'bg-zinc-400';
+
+            toast.className = 'bg-[#18181B] text-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#09090B] border border-zinc-800 dark:border-zinc-200 px-3.5 py-2.5 rounded-lg shadow-md text-xs font-medium flex items-center justify-center md:justify-start gap-2 transform transition-all duration-200 translate-y-2 opacity-0';
+            toast.innerHTML = `
+                <span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0"></span>
+                <span class="truncate">${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    if (toast.parentNode) container.removeChild(toast);
+                }, 200);
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
