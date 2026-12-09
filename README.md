@@ -35,6 +35,11 @@ gh run download --name bendo-debug-apk
 
 APK ada di `app-debug.apk` (debug build, cukup untuk pemakaian pribadi).
 
+> Catatan: `android/bendo-debug.p12` di-commit ke repo agar semua build memakai
+> keystore yang sama. Dengan begitu update APK bisa via `adb install -r` tanpa
+> uninstall (data localStorage tetap aman). Ini keystore debug — jangan dipakai
+> untuk publikasi Play Store.
+
 ## Install ke HP via ADB
 
 ```bash

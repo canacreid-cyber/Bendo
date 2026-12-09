@@ -10,6 +10,17 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 android {
     namespace = "com.canacreid.bendo"
     compileSdk = rootProject.ext.compileSdkVersion
+    signingConfigs {
+        debug {
+            // Keystore tetap (di-commit) supaya APK dari build/CI berbeda
+            // bisa di-update tanpa uninstall dan data tidak hilang.
+            storeFile file("../bendo-debug.p12")
+            storeType "PKCS12"
+            storePassword "bendo2026"
+            keyAlias "bendo"
+            keyPassword "bendo2026"
+        }
+    }
     defaultConfig {
         applicationId "com.canacreid.bendo"
         minSdkVersion rootProject.ext.minSdkVersion
